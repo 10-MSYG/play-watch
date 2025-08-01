@@ -1,0 +1,155 @@
+<!-- Full code is exactly the same up top... -->
+
+<script>
+const playerCount = 40;
+const requiredPlays = 4;
+let showAll = false;
+
+const players = [];
+for (let i = 0; i < playerCount; i++) {
+players.push({
+jersey: '',
+plays: 0,
+inGame: false,
+hidden: false,
+starter: 'none'
+});
+}
+
+function countInGame() {
+return players.filter(p => p.inGame && !p.hidden).length;
+}
+
+function renderPlayers() {
+const container = document.getElementById('players');
+container.innerHTML = '';
+
+players.forEach((p, i) => {
+if (p.hidden) return;
+if (!p.inGame && !showAll) return;
+
+const div = document.createElement('div');
+div.className = 'player';
+if (p.inGame) div.classList.add('in');
+if (p.plays >= requiredPlays) div.classList.add('done');
+
+div.innerHTML = `
+<input type="number" class="jersey-input" value="${p.jersey}" onchange="updateJersey(${i}, this.value)" placeholder="#"/>
+<div class="play-count">Plays: ${p.plays}</div>
+<button onclick="subOut(${i})">${p.inGame ? 'Sub Out' : 'Sub In'}</button>
+<button onclick="cycleStarter(${i})">⭐ ${starterLabel(p.starter)}</button>
+<button class="hide-btn" onclick="hidePlayer(${i})">🗑️ Hide</button>
+`;
+container.appendChild(div);
+});
+
+document.getElementById('addPlayBtn').disabled = countInGame() !== 11;
+document.getElementById('toggleText').textContent = showAll ? '🙈 Hide Benched' : '👁️ Show All';
+}
+
+function updateJersey(i, val) {
+players[i].jersey = val;
+}
+
+function hidePlayer(i) {
+if (confirm("Hide this player?")) {
+players[i].hidden = true;
+players[i].inGame = false;
+renderPlayers();
+}
+}
+
+function starterLabel(s) {
+if (s === 'offense') return 'O';
+if (s === 'defense') return 'D';
+if (s === 'both') return 'O/D';
+return '';
+}
+
+function cycleStarter(i) {
+const p = players[i];
+const offenseCount = players.filter(pl => pl.starter === 'offense' || pl.starter === 'both').length;
+const defenseCount = players.filter(pl => pl.starter === 'defense' || pl.starter === 'both').length;
+
+if (p.starter === 'none') {
+if (offenseCount < 11) {
+p.starter = 'offense';
+} else if (defenseCount < 11) {
+p.starter = 'defense';
+}
+} else if (p.starter === 'offense') {
+if (defenseCount < 11) {
+p.starter = 'both';
+} else {
+p.starter = 'none';
+}
+} else if (p.starter === 'both') {
+p.starter = 'defense';
+} else {
+p.starter = 'none';
+}
+renderPlayers();
+}
+
+function subInLineup(type) {
+players.forEach(p => p.inGame = false);
+let count = 0;
+for (let i = 0; i < players.length && count < 11; i++) {
+const p = players[i];
+if (!p.hidden && (p.starter === type || p.starter === 'both')) {
+p.inGame = true;
+count++;
+}
+}
+renderPlayers();
+}
+
+function addPlayToAll() {
+if (countInGame() !== 11) {
+alert("Must have exactly 11 players on field.");
+return;
+}
+players.forEach(p => {
+if (p.inGame && !p.hidden) p.plays++;
+});
+renderPlayers();
+}
+
+function subOut(i) {
+if (!players[i].inGame) {
+if (countInGame() >= 11) return alert("Already 11 players on field.");
+players[i].inGame = true;
+renderPlayers();
+return;
+}
+
+const options = players
+.map((p, idx) => (!p.inGame && !p.hidden && idx !== i ? `#${p.jersey || idx + 1} (${idx})` : null))
+.filter(Boolean);
+
+const input = prompt(`Sub OUT #${players[i].jersey}. Enter number/index of player to sub in:\n${options.join('\n')}`);
+const idx = parseInt(input);
+if (!isNaN(idx) && idx >= 0 && idx < players.length && !players[idx].inGame && !players[idx].hidden) {
+players[i].inGame = false;
+players[idx].inGame = true;
+renderPlayers();
+} else {
+alert("Invalid sub.");
+}
+}
+
+function toggleView() {
+showAll = !showAll;
+renderPlayers();
+}
+
+renderPlayers();
+
+// 🔒 WARNING BEFORE RELOAD OR EXIT
+window.onbeforeunload = function () {
+return "Are you sure you want to leave? All play data will be lost!";
+};
+</script>
+
+</body>
+</html>
